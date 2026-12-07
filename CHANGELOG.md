@@ -1,3 +1,6 @@
+0.4.1
+
+
 0.4.0
 - Added a Neromantic Prime recipe (Optional Universal Tweaks dimension compatibility)
 - Corrupted Mineralis ritual
