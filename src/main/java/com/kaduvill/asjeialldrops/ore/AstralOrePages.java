@@ -1,5 +1,6 @@
 package com.kaduvill.asjeialldrops.ore;
 
+import hellfirepvp.astralsorcery.common.base.OreTypes;
 import hellfirepvp.astralsorcery.common.block.BlockCustomOre.OreType;
 import hellfirepvp.astralsorcery.common.constellation.perk.AbstractPerk;
 import hellfirepvp.astralsorcery.common.constellation.perk.tree.PerkTree;
@@ -25,7 +26,7 @@ public final class AstralOrePages {
         if (!(perk instanceof KeyStoneEnrichment)) return null;
         int interval = AstralOreTableReader.field(KeyStoneEnrichment.class, "chanceToEnrich").getInt(perk);
         int radius = AstralOreTableReader.field(KeyStoneEnrichment.class, "enrichmentRadius").getInt(perk);
-        return new OrePage(OrePage.Kind.ENRICHMENT, tables.read("AEVITAS_ORE_PERK", true),
+        return new OrePage(OrePage.Kind.ENRICHMENT, tables.read(OreTypes.AEVITAS_ORE_PERK, true),
                 Collections.singletonList(new ItemStack(Blocks.STONE)), Math.max(1, interval), radius, 0, 0);
     }
 
@@ -34,7 +35,7 @@ public final class AstralOrePages {
         trashFilters = new ArrayList<>((List<?>) AstralOreTableReader.field(KeyVoidTrash.class, "dropFilter").get(null));
         float chance = AstralOreTableReader.field(KeyVoidTrash.class, "chanceOre").getFloat(null);
         double probability = !(chance > 0) ? 0 : chance >= 1 ? 1 : Math.ceil((double) chance * (1 << 24)) / (1 << 24);
-        return new OrePage(OrePage.Kind.TRASH, tables.read("PERK_VOID_TRASH_REPLACEMENT", false),
+        return new OrePage(OrePage.Kind.TRASH, tables.read(OreTypes.PERK_VOID_TRASH_REPLACEMENT, false),
                 Collections.emptyList(), 0, 0, probability, 0);
     }
 
@@ -61,7 +62,7 @@ public final class AstralOrePages {
         if (oreChance < 0 || regenerations < 0) throw new IllegalStateException("Invalid Treasure Shrine configuration");
         ItemStack crystal = oreChance == 0 ? ItemStack.EMPTY : OreType.ROCK_CRYSTAL.asStack();
         if (crystal.isEmpty() && oreChance > 0) throw new IllegalStateException("Rock crystal ore is unavailable");
-        OreTable ores = oreChance == 0 ? new OreTable.Builder().build(1) : tables.read("TREASURE_SHRINE_GEN", true);
+        OreTable ores = oreChance == 0 ? new OreTable.Builder().build(1) : tables.read(OreTypes.TREASURE_SHRINE_GEN, true);
         return new OrePage(OrePage.Kind.SHRINE, shrineTable(ores, oreChance, crystal),
                 Collections.emptyList(), 0, 0, 0, regenerations);
     }

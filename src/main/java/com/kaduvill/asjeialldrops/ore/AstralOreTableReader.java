@@ -1,5 +1,8 @@
 package com.kaduvill.asjeialldrops.ore;
 
+import hellfirepvp.astralsorcery.common.base.OreTypes;
+import hellfirepvp.astralsorcery.common.base.sets.OreEntry;
+import hellfirepvp.astralsorcery.common.data.config.Config;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -16,43 +19,38 @@ import net.minecraftforge.oredict.OreDictionary;
 
 /** Read-only adapter for AS 1.10.27's OreTypes. Never invokes its random/mutating selector. */
 public final class AstralOreTableReader {
-    private static final String AS = "hellfirepvp.astralsorcery.common.";
-    private final Class<?> oreTypes = Class.forName(AS + "base.OreTypes");
-    private final Field entries = field(oreTypes, "oreDictWeights");
-    private final Field total = field(oreTypes, "totalWeight");
-    private final Field name = Class.forName(AS + "base.sets.OreEntry").getField("oreName");
-    private final Field weight = Class.forName(AS + "base.sets.OreEntry").getField("weight");
-    private final Field blacklist = Class.forName(AS + "data.config.Config").getField("modidOreGenBlacklist");
-    private final Method blockState = Class.forName(AS + "util.ItemUtils").getMethod("createBlockState", ItemStack.class);
+    private final Field entries = field(OreTypes.class, "oreDictWeights");
+    private final Field total = field(OreTypes.class, "totalWeight");
+    private final Method blockState = Class.forName("hellfirepvp.astralsorcery.common.util.ItemUtils")
+            .getMethod("createBlockState", ItemStack.class);
 
     public AstralOreTableReader() throws ReflectiveOperationException {}
 
-    public OreTable read(String registryName, boolean placedBlocks) throws ReflectiveOperationException {
-        return read(registryName, placedBlocks, false);
+    public OreTable read(OreTypes registry, boolean placedBlocks) throws ReflectiveOperationException {
+        return read(registry, placedBlocks, false);
     }
 
     /** Evorsio chooses configured rows uniformly, including rows whose weight is zero. */
-    public OreTable readUniform(String registryName, boolean placedBlocks) throws ReflectiveOperationException {
-        return read(registryName, placedBlocks, true);
+    public OreTable readUniform(OreTypes registry, boolean placedBlocks) throws ReflectiveOperationException {
+        return read(registry, placedBlocks, true);
     }
 
     /** An empty table throws in AS's uniform selector; an all-invalid table merely exhausts its retries. */
-    public boolean isEmpty(String registryName) throws ReflectiveOperationException {
-        return ((List<?>) entries.get(oreTypes.getField(registryName).get(null))).isEmpty();
+    public boolean isEmpty(OreTypes registry) throws ReflectiveOperationException {
+        return ((List<?>) entries.get(registry)).isEmpty();
     }
 
-    private OreTable read(String registryName, boolean placedBlocks, boolean uniform) throws ReflectiveOperationException {
-        Object registry = oreTypes.getField(registryName).get(null);
+    private OreTable read(OreTypes registry, boolean placedBlocks, boolean uniform) throws ReflectiveOperationException {
         List<?> loaded = new ArrayList<>((List<?>) entries.get(registry));
         Set<String> excluded = new HashSet<>();
-        for (Object modId : (List<?>) blacklist.get(null)) excluded.add((String) modId);
+        for (String modId : Config.modidOreGenBlacklist) excluded.add(modId);
         int[] weights = new int[loaded.size()];
         boolean[] valid = new boolean[loaded.size()];
         List<ItemStack> stacks = new ArrayList<>(loaded.size());
         for (int i = 0; i < loaded.size(); i++) {
-            Object entry = loaded.get(i);
-            weights[i] = weight.getInt(entry);
-            ItemStack selected = resolve((String) name.get(entry), excluded);
+            OreEntry entry = (OreEntry) loaded.get(i);
+            weights[i] = entry.weight;
+            ItemStack selected = resolve(entry.oreName, excluded);
             // A nonempty selected stack ends AS's retries, even if block placement then fails.
             valid[i] = !selected.isEmpty();
             stacks.add(placedBlocks && valid[i] ? placedOutput(selected) : selected);

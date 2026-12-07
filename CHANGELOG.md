@@ -1,4 +1,5 @@
 0.4.1
+- Simplified ore internal table reading
 
 
 0.4.0

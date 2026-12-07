@@ -1,5 +1,11 @@
 package com.kaduvill.asjeialldrops.mineralis;
 
+import hellfirepvp.astralsorcery.common.base.OreTypes;
+import hellfirepvp.astralsorcery.common.base.sets.OreEntry;
+import hellfirepvp.astralsorcery.common.block.BlockCustomOre.OreType;
+import hellfirepvp.astralsorcery.common.constellation.effect.aoe.CEffectMineralis;
+import hellfirepvp.astralsorcery.common.data.config.Config;
+import hellfirepvp.astralsorcery.common.lib.BlocksAS;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -17,55 +23,40 @@ import net.minecraftforge.oredict.OreDictionary;
 
 /** Read-only interoperability adapter for the inspected Astral Sorcery 1.10.27 release. */
 public final class AstralMineralisReader {
-    private static final String AS = "hellfirepvp.astralsorcery.common.";
     private static final double STARMETAL_BONUS = 1.0 / 2_000_000;
     private static final int MAX_ATTEMPTS = 150;
-    private final Object registry;
+    private final OreTypes registry;
     private final Field entriesField;
     private final Field totalWeightField;
-    private final Field nameField;
-    private final Field weightField;
-    private final Field blacklistField;
-    private final Field enabledField;
-    private final Field searchRangeField;
     private final Field inputEntriesField;
     private final Method createBlockState;
     private final ItemStack starmetal;
 
     public AstralMineralisReader() throws ReflectiveOperationException {
-        Class<?> oreTypes = Class.forName(AS + "base.OreTypes");
-        registry = oreTypes.getField("RITUAL_MINERALIS").get(null);
-        entriesField = privateField(oreTypes, "oreDictWeights");
-        totalWeightField = privateField(oreTypes, "totalWeight");
-        Class<?> entry = Class.forName(AS + "base.sets.OreEntry");
-        nameField = entry.getField("oreName");
-        weightField = entry.getField("weight");
-        blacklistField = Class.forName(AS + "data.config.Config").getField("modidOreGenBlacklist");
-        Class<?> effect = Class.forName(AS + "constellation.effect.aoe.CEffectMineralis");
-        enabledField = effect.getField("enabled");
-        searchRangeField = effect.getField("searchRange");
-        inputEntriesField = privateField(effect, "replaceableStatesSerialized");
-        createBlockState = Class.forName(AS + "util.ItemUtils").getMethod("createBlockState", ItemStack.class);
-        Block block = (Block) Class.forName(AS + "lib.BlocksAS").getField("customOre").get(null);
-        Enum<?> type = (Enum<?>) Class.forName(AS + "block.BlockCustomOre$OreType").getField("STARMETAL").get(null);
-        starmetal = new ItemStack(block, 1, type.ordinal());
+        registry = OreTypes.RITUAL_MINERALIS;
+        entriesField = privateField(OreTypes.class, "oreDictWeights");
+        totalWeightField = privateField(OreTypes.class, "totalWeight");
+        inputEntriesField = privateField(CEffectMineralis.class, "replaceableStatesSerialized");
+        createBlockState = Class.forName("hellfirepvp.astralsorcery.common.util.ItemUtils")
+                .getMethod("createBlockState", ItemStack.class);
+        starmetal = new ItemStack(BlocksAS.customOre, 1, OreType.STARMETAL.ordinal());
         if (starmetal.isEmpty()) throw new IllegalStateException("Starmetal ore is unavailable");
     }
 
     public Snapshot read() throws ReflectiveOperationException {
-        if (!enabledField.getBoolean(null)) return Snapshot.empty();
+        if (!CEffectMineralis.enabled) return Snapshot.empty();
         // Copy the registry structure, never its contents back into Astral Sorcery.
         List<?> entries = new ArrayList<>((List<?>) entriesField.get(registry));
         double totalWeight = totalWeightField.getDouble(registry);
         Set<String> blacklist = new HashSet<>();
-        for (Object modId : (List<?>) blacklistField.get(null)) blacklist.add((String) modId);
+        for (String modId : Config.modidOreGenBlacklist) blacklist.add(modId);
         int[] weights = new int[entries.size()];
         List<ResolvedOre> resolved = new ArrayList<>(entries.size());
         boolean[] valid = new boolean[entries.size()];
         for (int index = 0; index < entries.size(); index++) {
-            Object entry = entries.get(index);
-            weights[index] = weightField.getInt(entry);
-            ResolvedOre ore = resolve((String) nameField.get(entry), blacklist);
+            OreEntry entry = (OreEntry) entries.get(index);
+            weights[index] = entry.weight;
+            ResolvedOre ore = resolve(entry.oreName, blacklist);
             resolved.add(ore);
             valid[index] = ore != null;
         }
@@ -86,7 +77,7 @@ public final class AstralMineralisReader {
         add(grouped, bonus, result.getBonusProbability());
         List<MineralisDrop> drops = new ArrayList<>(grouped.size());
         for (MutableDrop drop : grouped) drops.add(new MineralisDrop(drop.ore.stack, drop.probability));
-        return new Snapshot(readInputs(), drops, noResultProbability, searchRangeField.getInt(null));
+        return new Snapshot(readInputs(), drops, noResultProbability, CEffectMineralis.searchRange);
     }
 
     private List<MineralisInput> readInputs() throws IllegalAccessException {

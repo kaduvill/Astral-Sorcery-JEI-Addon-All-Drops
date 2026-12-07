@@ -2,6 +2,7 @@ package com.kaduvill.asjeialldrops.ritual;
 
 import com.kaduvill.asjeialldrops.ore.AstralOreTableReader;
 import com.kaduvill.asjeialldrops.ore.OreTable;
+import hellfirepvp.astralsorcery.common.base.OreTypes;
 import hellfirepvp.astralsorcery.common.constellation.effect.aoe.CEffectEvorsio;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
@@ -13,8 +14,8 @@ public final class AstralEvorsioReader {
     public Snapshot read() throws ReflectiveOperationException {
         if (!CEffectEvorsio.enabled) return null;
         AstralOreTableReader reader = new AstralOreTableReader();
-        boolean empty = reader.isEmpty("RITUAL_MINERALIS");
-        OreTable ores = reader.readUniform("RITUAL_MINERALIS", true);
+        boolean empty = reader.isEmpty(OreTypes.RITUAL_MINERALIS);
+        OreTable ores = reader.readUniform(OreTypes.RITUAL_MINERALIS, true);
         OreTable.Builder outputs = new OreTable.Builder();
         // A nonempty table's exhausted or unplaceable result retains the initial dirt/stone choice.
         // With no rows AS instead throws from nextInt(0), before it can place that base choice.
